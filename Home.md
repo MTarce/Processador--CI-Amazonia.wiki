@@ -17,6 +17,4 @@
 
 1.2 - Solução: Skew (atraso controlado)
 
-<img width="2000" height="662" alt="image" src="https://github.com/user-attachments/assets/0826b644-c435-4985-99c9-7c16ea108c62" />
-
-
+<img src="https://github.com/user-attachments/assets/0826b644-c435-4985-99c9-7c16ea108c62" width="100%">
