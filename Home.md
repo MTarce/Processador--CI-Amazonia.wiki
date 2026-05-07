@@ -160,15 +160,223 @@ O que implementar ?
 
 ###  :repeat: PC (Program Counter), Alu e Banco de registradores iguais.
 
-###  📌 Testbench
+###  📌 Instrução de memória
 
-###  📌 Instrudção de memória
+```c
+
+// imm
+// rs1
+// rd
+// opcode
+
+module instr_mem (
+    input  logic [31:0] addr,
+    output logic [31:0] instr
+);
+
+logic [31:0] mem [0:255];
+
+initial begin
+    mem[0] = 32'h00A00093; // ADDI x1, x0, 10
+end
+
+assign instr = mem[addr[9:2]];
+
+endmodule
+```
+`ADDI x1, x0 , 10`
+
+`X1`: Registrador destino
+
+`x0`: Registrador orgiem (valor usado na soma)
+
 
 ###  📌 Unidade de controle
+```c
+module control_unit (
+    input  logic [31:0] instr,
+    output logic [4:0] rs1, rd,
+    output logic [31:0] imm,
+    output logic reg_write,
+    output logic alu_src
+);
 
+assign rs1 = instr[19:15];
+assign rd  = instr[11:7];
+assign imm = {{20{instr[31]}}, instr[31:20]};
 
+// ADDI opcode = 0010011
+assign reg_write = (instr[6:0] == 7'b0010011);
+assign alu_src   = 1'b1;
 
+endmodule
 
+```
+
+###  📌 TOP - Conecta os módulos
+```c
+
+//TOP
+// PC + instr_mem + control + datapath
+
+module top (
+    input logic clk,
+    input logic rst
+);
+
+// =====================
+// Sinais internos
+// =====================
+
+// PC
+logic [31:0] pc;
+logic [31:0] next_pc;
+
+// Instruction
+logic [31:0] instr;
+
+// Controle
+logic [4:0] rs1;
+logic [4:0] rd;
+logic [31:0] imm;
+
+logic reg_write;
+logic alu_src;
+
+// Datapath
+logic [31:0] alu_out;
+
+// =====================
+// PC
+// =====================
+
+assign next_pc = pc + 4;
+
+pc pc0 (
+    .clk(clk),
+    .rst(rst),
+    .next_pc(next_pc),
+    .pc_out(pc)
+);
+
+// =====================
+// Instruction Memory
+// =====================
+
+instr_mem imem (
+    .addr(pc),
+    .instr(instr)
+);
+
+// =====================
+// Control Unit
+// =====================
+
+control_unit ctu (
+    .instr(instr),
+    .rs1(rs1),
+    .rd(rd),
+    .imm(imm),
+    .reg_write(reg_write),
+    .alu_src(alu_src)
+);
+
+// =====================
+// Datapath
+// =====================
+
+datapath dp (
+    .clk(clk),
+    .reg_write(reg_write),
+    .alu_src(alu_src),
+
+    .rs1(rs1),
+    .rd(rd),
+    .imm(imm),
+
+    .alu_out(alu_out)
+);
+
+endmodule
+
+```
+
+###  📌 Datapath
+* Datapath = caminho dos dados
+Inclui:
+1. PC
+2. Regfile
+3. ALU
+4. MUX
+
+```c
+module datapath (
+    input  logic clk,
+    input  logic reg_write,
+    input  logic alu_src,
+
+    input  logic [4:0] rs1, rd,
+    input  logic [31:0] imm,
+
+    output logic [31:0] alu_out
+);
+
+logic [31:0] rd1, rd2, alu_b;
+
+regfile rf (
+    .clk(clk),
+    .we(reg_write),
+    .rs1(rs1),
+    .rs2(5'd0),
+    .rd(rd),
+    .wd(alu_out),
+    .rd1(rd1),
+    .rd2(rd2)
+);
+
+assign alu_b = (alu_src) ? imm : rd2;
+
+alu alu0 (
+    .a(rd1),
+    .b(alu_b),
+    .alu_op(3'b000),
+    .result(alu_out)
+);
+
+endmodule
+
+```
+
+###  📌 Testbench
+
+```c
+module tb;
+
+logic clk = 0;
+logic rst = 1;
+
+always #5 clk = ~clk;
+
+top uut (
+    .clk(clk),
+    .rst(rst)
+);
+
+initial begin
+    $dumpfile("wave.vcd");
+    $dumpvars(0, tb);
+
+    #10 rst = 0;
+
+    #100;
+
+    $finish;
+end
+
+endmodule
+```
+
+### Resultado - CPU executnado sozinho ADDI x1,x0,10
 <img src="https://github.com/user-attachments/assets/1a7fe8c8-5f4a-4969-97cb-0652f515ee87">
 
 ### Erros:
