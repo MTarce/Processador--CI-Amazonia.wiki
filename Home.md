@@ -152,10 +152,24 @@ endmodule
 
 <img src="https://github.com/user-attachments/assets/7e3767bc-5a86-4556-8384-16e7fcc53ce9">
 
-## ETAPA 2 - 
+## ETAPA 2 - Fazer a primeira instrução real (ADDI)
 -----
+O que implementar ? 
+* ADDI x1, x0, 10 (assembly)
+* x1 = x0 + 10 (tradução)
+
+###  :repeat: PC (Program Counter), Alu e Banco de registradores iguais.
+
+###  📌 Testbench
+
+###  📌 Instrudção de memória
+
+###  📌 Unidade de controle
 
 
+
+
+<img src="https://github.com/user-attachments/assets/1a7fe8c8-5f4a-4969-97cb-0652f515ee87">
 
 ### Erros:
 1. Design inicial não alinhado no tempo. 
