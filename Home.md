@@ -390,6 +390,11 @@ endmodule
 
 
 
+## FLUXO
+
+PC gera endereços : 0 --> 4 --> 8 --> 12 ..
+Cada instrução do RISC-V ocupa 32 bits(4bytes)
+
 
 
 
