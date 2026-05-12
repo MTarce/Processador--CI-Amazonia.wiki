@@ -24,3 +24,6 @@ O Processador é um grande circuito lógico composto por vários módulos. Sendo
 
 `funct3, funct7`: refinam a operação
 
+O RISC-V é uma arquitetura de instruções (ISA)
+
+
