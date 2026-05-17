@@ -838,6 +838,125 @@ endmodule
 
 <img src="https://github.com/user-attachments/assets/921b4ad7-01a3-4d11-940e-99171f43fc12">
 
+# Implementando SW e LW:
+
+`SW`: Store load
+`LW`: Load Word
+
+**Salvar dados:**
+
+`SW x1, 0(x0)` --> salva x1 na memória
+
+**Carregar dados:** 
+
+`LW x8, 0(x0)` --> Lê memoria e coloca em x8
+
+Agots temos o fluxo  `ALU --> memoria --> registrador`
+
+## Criação do `data_men.sv`
+
+```c
+module data_mem (
+
+    input  logic clk,
+
+    input  logic we,
+
+    input  logic [31:0] addr,
+    input  logic [31:0] wd,
+
+    output logic [31:0] rd
+);
+
+logic [31:0] mem [0:255];
+
+// leitura
+assign rd = mem[addr[9:2]];
+
+// escrita
+always_ff @(posedge clk) begin
+
+    if (we)
+        mem[addr[9:2]] <= wd;
+
+end
+
+endmodule
+```
+### Adicionar em `control_unit.sv`
+
+`output logic mem_write,`
+`output logic mem_read,`
+`output logic mem_to_reg,`
+
+```c
+
+//LOAD
+7'b0000011: begin
+
+    reg_write = 1;
+
+    alu_src   = 1;
+
+    mem_read  = 1;
+
+    mem_to_reg = 1;
+
+    alu_op = 3'b000;
+
+end
+
+// STORE
+7'b0100011: begin
+
+    reg_write = 0;
+
+    alu_src   = 1;
+
+    mem_write = 1;
+
+    alu_op = 3'b000;
+
+end
+
+```
+### Adicionar em `datapath.sv`
+
+```c
+
+logic [31:0] mem_data;
+logic [31:0] writeback_data;
+
+assign writeback_data =
+    (mem_to_reg) ? mem_data : alu_out;
+
+----------------------------------------
+
+data_mem dmem (
+
+    .clk(clk),
+
+    .we(mem_write),
+
+    .addr(alu_out),
+
+    .wd(rd2),
+
+    .rd(mem_data)
+);
+```
+
+### Adicionar em `instr_mem.sv`
+
+```c
+// SW x1, 0(x0)
+mem[7] = 32'h00102023;
+
+// LW x8, 0(x0)
+mem[8] = 32'h00002403;
+```
+
+
 ## FLUXO
 
 PC gera endereços : 0 --> 4 --> 8 --> 12 ..
