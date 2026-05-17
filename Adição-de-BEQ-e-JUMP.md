@@ -471,7 +471,7 @@ endmodule
 
 ```
 
-## Resultado: 
+## Resultado:
 
-<img src="https://github.com/user-attachments/assets/7e5cfdae-657a-450b-ad44-4de12ac4c328">
+<img src="https://github.com/user-attachments/assets/4da9800b-6e79-4676-8efa-a58d9a2c0452">
 
