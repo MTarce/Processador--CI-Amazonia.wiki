@@ -570,3 +570,111 @@ assign writeback_data =
 
         : alu_out;
 ```
+
+## Ajuste no `instr_mem.sv`
+
+Código mais organizado e melhorado para visualizar a
+implementação do jump.
+
+```c
+module instr_mem (
+
+    input  logic [31:0] addr,
+    output logic [31:0] instr
+);
+
+logic [31:0] mem [0:255];
+
+initial begin
+
+    // ==========================================
+    // ADDI
+    // ==========================================
+
+    // ADDI x1, x0, 10
+    mem[0] = 32'h00A00093;
+
+    // ADDI x2, x0, 10
+    mem[1] = 32'h00A00113;
+
+    // ==========================================
+    // R-TYPE
+    // ==========================================
+
+    // ADD x3, x1, x2
+    mem[2] = 32'h002081B3;
+
+    // SUB x4, x1, x2
+    mem[3] = 32'h40208233;
+
+    // AND x5, x1, x2
+    mem[4] = 32'h0020F2B3;
+
+    // OR x6, x1, x2
+    mem[5] = 32'h0020E333;
+
+    // XOR x7, x1, x2
+    mem[6] = 32'h0020C3B3;
+
+    // ==========================================
+    // STORE / LOAD
+    // ==========================================
+
+    // SW x1, 0(x0)
+    mem[7] = 32'h00102023;
+
+    // LW x8, 0(x0)
+    mem[8] = 32'h00002403;
+
+    // ==========================================
+    // JUMP
+    // ==========================================
+
+    // JAL x9, +8
+    mem[9] = 32'h008004EF;
+
+    // instrução que deve ser pulada
+    mem[10] = 32'h00100493;
+
+    // destino do jump
+    mem[11] = 32'h00200513;
+
+    // ==========================================
+    // BRANCH
+    // ==========================================
+
+    // BEQ x1, x2, +16
+    mem[12] = 32'h00208863;
+
+end
+
+assign instr = mem[addr[9:2]];
+
+endmodule
+
+```
+
+## Resultado: 
+
+<img src="https://github.com/user-attachments/assets/64700616-033c-4a47-9cfd-81f6c2566428">
+
+Observações do resultado: 
+
+> Jump = 1 acionado no time de 90s.
+Ou seja, a unidade de controle detectou opcode 1101111
+
+> O PC deu salto em 44 --> 64, o que implica o `next_pc = branch_target`
+
+> dr = 9, como esperado pois foi escrito na instrução x9.
+
+> pc_plus4 correto pois 40--44--48 indicando a lógica de retorno funcional. Na instrução JAL x9, offset que significa x9 = pc + 4 que implica x9 = 48. 
+
+Lembrando os sinais: 
+
+`pc---> endereço atual`
+
+`pc_plus4 --> proximo endereço sequencial`
+
+`next_pc --> endereço realmente escolhido`
+
+`branch_target --> alvo do salto`
