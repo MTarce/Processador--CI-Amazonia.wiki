@@ -379,16 +379,464 @@ endmodule
 ### Resultado - CPU executnado sozinho ADDI x1,x0,10
 <img src="https://github.com/user-attachments/assets/1a7fe8c8-5f4a-4969-97cb-0652f515ee87">
 
-### Erros:
-1. Design inicial não alinhado no tempo. 
+## Desenvolvendo um RISC-V RV32I monociclo funcional
 
-   a. todos os dados entram ao mesmo tempo.
+###  📌 PC (Program Counter)
 
-1.1 - Dados precisam entrar em tempos diferentes no  systolic array
+```c
+module pc (
+    input  logic clk,
+    input  logic rst,
+    input  logic [31:0] next_pc,
+    output logic [31:0] pc_out
+);
 
-1.2 - Solução: Skew (atraso controlado)
+always_ff @(posedge clk or posedge rst) begin
+    if (rst)
+        pc_out <= 32'd0;
+    else
+        pc_out <= next_pc;
+end
+
+endmodule
+```
+
+### 📌 ALU
+
+```c
+module alu (
+    input  logic [31:0] a,
+    input  logic [31:0] b,
+    input  logic [2:0]  alu_op,
+    output logic [31:0] result
+);
+
+always_comb begin
+
+    case (alu_op)
+
+        3'b000: result = a + b; // ADD
+        3'b001: result = a - b; // SUB
+        3'b010: result = a & b; // AND
+        3'b011: result = a | b; // OR
+        3'b100: result = a ^ b; // XOR
+
+        default: result = 32'd0;
+
+    endcase
+end
+
+endmodule
+```
+
+### 📌 Banco de registradores
+
+```c
+module regfile (
+    input  logic clk,
+    input  logic we, // write enable
+    input  logic [4:0] rs1, rs2, rd,
+    input  logic [31:0] wd, // write data
+    output logic [31:0] rd1, rd2
+);
+
+logic [31:0] regs [31:0];
+
+// leitura
+assign rd1 = regs[rs1];
+assign rd2 = regs[rs2];
+
+// escrita
+always_ff @(posedge clk) begin
+    if (we && rd != 0)
+        regs[rd] <= wd;
+end
+
+initial begin
+    integer i;
+    for (i = 0; i < 32; i++)
+        regs[i] = 0;
+end
+
+endmodule
+
+```
+
+### 📌 Unidade de controle
+
+```c
+module control_unit (
+
+    input  logic [31:0] instr,
+
+    output logic [4:0] rs1,
+    output logic [4:0] rs2,
+    output logic [4:0] rd,
+
+    output logic [31:0] imm,
+
+    output logic reg_write,
+    output logic alu_src,
+
+    output logic [2:0] alu_op
+);
+
+// =====================
+// Campos da instrução
+// =====================
+
+logic [6:0] opcode;
+logic [2:0] funct3;
+logic [6:0] funct7;
+
+assign opcode = instr[6:0];
+assign funct3 = instr[14:12];
+assign funct7 = instr[31:25];
+
+// =====================
+// Registradores
+// =====================
+
+assign rs1 = instr[19:15];
+assign rs2 = instr[24:20];
+assign rd  = instr[11:7];
+
+// =====================
+// Immediate
+// =====================
+
+assign imm = {{20{instr[31]}}, instr[31:20]};
+
+// =====================
+// Controle principal
+// =====================
+
+always_comb begin
+
+    // defaults
+    reg_write = 0;
+    alu_src   = 0;
+    alu_op    = 3'b000;
+
+    case (opcode)
+
+        // =====================
+        // I-TYPE (ADDI)
+        // =====================
+
+        7'b0010011: begin
+
+            reg_write = 1;
+            alu_src   = 1;
+
+            case (funct3)
+
+                3'b000: alu_op = 3'b000; // ADDI
+                3'b111: alu_op = 3'b010; // ANDI
+                3'b110: alu_op = 3'b011; // ORI
+                3'b100: alu_op = 3'b100; // XORI
+
+                default: alu_op = 3'b000;
+
+            endcase
+        end
+
+        // =====================
+        // R-TYPE
+        // =====================
+
+        7'b0110011: begin
+
+            reg_write = 1;
+            alu_src   = 0;
+
+            case ({funct7, funct3})
+
+                {7'b0000000, 3'b000}: alu_op = 3'b000; // ADD
+                {7'b0100000, 3'b000}: alu_op = 3'b001; // SUB
+                {7'b0000000, 3'b111}: alu_op = 3'b010; // AND
+                {7'b0000000, 3'b110}: alu_op = 3'b011; // OR
+                {7'b0000000, 3'b100}: alu_op = 3'b100; // XOR
+
+                default: alu_op = 3'b000;
+
+            endcase
+        end
+
+        default: begin
+
+            reg_write = 0;
+            alu_src   = 0;
+            alu_op    = 3'b000;
+
+        end
+    endcase
+end
+
+endmodule
+
+```
+### 📌 Memória de instrução
+
+```c
+module instr_mem (
+
+    input  logic [31:0] addr,
+    output logic [31:0] instr
+);
+
+logic [31:0] mem [0:255];
+
+initial begin
+
+    // ADDI x1, x0, 10
+    mem[0] = 32'h00A00093;
+
+    // ADDI x2, x0, 5
+    mem[1] = 32'h00500113;
+
+    // ADD x3, x1, x2
+    mem[2] = 32'h002081B3;
+
+    // SUB x4, x1, x2
+    mem[3] = 32'h40208233;
+
+    // AND x5, x1, x2
+    mem[4] = 32'h0020F2B3;
+
+    // OR x6, x1, x2
+    mem[5] = 32'h0020E333;
+
+    // XOR x7, x1, x2
+    mem[6] = 32'h0020C3B3;
+
+end
+
+assign instr = mem[addr[9:2]];
+
+endmodule
+
+```
+
+### 📌 Datapath
+
+```c
+module datapath (
+
+    input  logic clk,
+
+    input  logic reg_write,
+    input  logic alu_src,
+
+    input  logic [2:0] alu_op,
+
+    input  logic [4:0] rs1,
+    input  logic [4:0] rs2,
+    input  logic [4:0] rd,
+
+    input  logic [31:0] imm,
+
+    output logic [31:0] alu_out
+);
+
+logic [31:0] rd1;
+logic [31:0] rd2;
+
+logic [31:0] alu_b;
+
+// =====================
+// Register File
+// =====================
+
+regfile rf (
+
+    .clk(clk),
+    .we(reg_write),
+
+    .rs1(rs1),
+    .rs2(rs2),
+
+    .rd(rd),
+
+    .wd(alu_out),
+
+    .rd1(rd1),
+    .rd2(rd2)
+);
+
+// =====================
+// MUX da ALU
+// =====================
+
+assign alu_b = (alu_src) ? imm : rd2;
+
+// =====================
+// ALU
+// =====================
+
+alu alu0 (
+
+    .a(rd1),
+    .b(alu_b),
+
+    .alu_op(alu_op),
+
+    .result(alu_out)
+);
+
+endmodule
 
 
+```
+
+### 📌 TOP
+
+```c
+module top (
+
+    input logic clk,
+    input logic rst
+);
+
+// =====================
+// PC
+// =====================
+
+logic [31:0] pc;
+logic [31:0] next_pc;
+
+// =====================
+// Instruction
+// =====================
+
+logic [31:0] instr;
+
+// =====================
+// Controle
+// =====================
+
+logic [4:0] rs1;
+logic [4:0] rs2;
+logic [4:0] rd;
+
+logic [31:0] imm;
+
+logic reg_write;
+logic alu_src;
+
+logic [2:0] alu_op;
+
+// =====================
+// Datapath
+// =====================
+
+logic [31:0] alu_out;
+
+// =====================
+// PC
+// =====================
+
+assign next_pc = pc + 4;
+
+pc pc0 (
+
+    .clk(clk),
+    .rst(rst),
+
+    .next_pc(next_pc),
+
+    .pc_out(pc)
+);
+
+// =====================
+// Instruction Memory
+// =====================
+
+instr_mem imem (
+
+    .addr(pc),
+    .instr(instr)
+);
+
+// =====================
+// Control Unit
+// =====================
+
+control_unit cu (
+
+    .instr(instr),
+
+    .rs1(rs1),
+    .rs2(rs2),
+    .rd(rd),
+
+    .imm(imm),
+
+    .reg_write(reg_write),
+    .alu_src(alu_src),
+
+    .alu_op(alu_op)
+);
+
+// =====================
+// Datapath
+// =====================
+
+datapath dp (
+
+    .clk(clk),
+
+    .reg_write(reg_write),
+    .alu_src(alu_src),
+
+    .alu_op(alu_op),
+
+    .rs1(rs1),
+    .rs2(rs2),
+    .rd(rd),
+
+    .imm(imm),
+
+    .alu_out(alu_out)
+);
+
+endmodule
+
+```
+### 📌 TestBench
+```c
+module tb;
+
+logic clk = 0;
+logic rst = 1;
+
+always #5 clk = ~clk;
+
+top uut (
+    .clk(clk),
+    .rst(rst)
+);
+
+initial begin
+
+    $dumpfile("wave.vcd");
+    $dumpvars(0, tb);
+
+    #10;
+    rst = 0;
+
+    #200;
+
+    $finish;
+end
+
+endmodule
+
+```
+
+### Resultado:
+
+<img src="https://github.com/user-attachments/assets/921b4ad7-01a3-4d11-940e-99171f43fc12">
 
 ## FLUXO
 
