@@ -956,6 +956,64 @@ mem[7] = 32'h00102023;
 mem[8] = 32'h00002403;
 ```
 
+### Ajustando o testbench:
+
+```c
+module tb;
+
+logic clk = 0;
+logic rst = 1;
+
+// =====================
+// Clock
+// =====================
+
+always #5 clk = ~clk;
+
+// =====================
+// CPU
+// =====================
+
+top uut (
+    .clk(clk),
+    .rst(rst)
+);
+
+// =====================
+// GTKWave
+// =====================
+
+initial begin
+
+    $dumpfile("wave.vcd");
+    $dumpvars(0, tb);
+
+end
+
+// =====================
+// Teste
+// =====================
+
+initial begin
+
+    // reset
+    #10;
+    rst = 0;
+
+    // tempo suficiente
+    #400;
+
+    $finish;
+
+end
+
+endmodule
+```
+
+## Resultado: 
+
+<img src="https://github.com/user-attachments/assets/22c387c4-034a-4152-a607-24496c179c2b">
+
 
 ## FLUXO
 
