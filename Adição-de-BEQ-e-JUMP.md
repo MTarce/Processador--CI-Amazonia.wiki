@@ -473,4 +473,5 @@ endmodule
 
 ## Resultado: 
 
-<img width="1833" height="710" alt="Branch_Ok" src="https://github.com/user-attachments/assets/7e5cfdae-657a-450b-ad44-4de12ac4c328" />
+<img src="https://github.com/user-attachments/assets/7e5cfdae-657a-450b-ad44-4de12ac4c328">
+
