@@ -302,3 +302,175 @@ end
 
 endmodule
 ```
+
+## Ajustar `datapath.sv`
+`output logic zero`
+
+`.zero(zero)`
+
+```c
+module datapath (
+
+    input  logic clk,
+
+    input  logic reg_write,
+    input  logic alu_src,
+
+    input  logic mem_write,
+    input  logic mem_read,
+    input  logic mem_to_reg,
+
+    input  logic [2:0] alu_op,
+
+    input  logic [4:0] rs1,
+    input  logic [4:0] rs2,
+    input  logic [4:0] rd,
+
+    input  logic [31:0] imm,
+
+    output logic [31:0] alu_out,
+    output logic zero
+);
+
+// =====================
+// Sinais internos
+// =====================
+
+logic [31:0] rd1;
+logic [31:0] rd2;
+
+logic [31:0] alu_b;
+
+// memória
+logic [31:0] mem_data;
+
+// writeback
+logic [31:0] writeback_data;
+
+// =====================
+// Register File
+// =====================
+
+regfile rf (
+
+    .clk(clk),
+
+    .we(reg_write),
+
+    .rs1(rs1),
+    .rs2(rs2),
+
+    .rd(rd),
+
+    // antes era alu_out
+    .wd(writeback_data),
+
+    .rd1(rd1),
+    .rd2(rd2)
+);
+
+// =====================
+// MUX da ALU
+// =====================
+
+assign alu_b = (alu_src) ? imm : rd2;
+
+// =====================
+// ALU
+// =====================
+
+alu alu0 (
+
+    .a(rd1),
+
+    .b(alu_b),
+
+    .alu_op(alu_op),
+
+    .result(alu_out),
+    .zero(zero)
+);
+
+// =====================
+// Data Memory
+// =====================
+
+data_mem dmem (
+
+    .clk(clk),
+
+    .we(mem_write),
+
+    .addr(alu_out),
+
+    .wd(rd2),
+
+    .rd(mem_data)
+);
+
+// =====================
+// Writeback MUX
+// =====================
+
+assign writeback_data =
+    (mem_to_reg) ? mem_data : alu_out;
+
+endmodule
+```
+
+## Ajuste na `instr_mem.sv`
+
+```c
+module instr_mem (
+
+    input  logic [31:0] addr,
+    output logic [31:0] instr
+);
+
+logic [31:0] mem [0:255];
+
+initial begin
+
+    // ADDI x1, x0, 10
+    mem[0] = 32'h00A00093;
+
+    // ADDI x2, x0, 10
+    mem[1] = 32'h00A00113;
+
+    // ADD x3, x1, x2
+    mem[2] = 32'h002081B3;
+
+    // SUB x4, x1, x2
+    mem[3] = 32'h40208233;
+
+    // AND x5, x1, x2
+    mem[4] = 32'h0020F2B3;
+
+    // OR x6, x1, x2
+    mem[5] = 32'h0020E333;
+
+    // XOR x7, x1, x2
+    mem[6] = 32'h0020C3B3;
+    
+    // SW x1, 0(x0)
+    mem[7] = 32'h00102023;
+
+    // LW x8, 0(x0)
+    mem[8] = 32'h00002403;
+    
+    // BEQ x1, x2, +8
+    mem[9] = 32'h00208863;
+    
+    //mem[9] = 32'h00208463;
+
+end
+
+assign instr = mem[addr[9:2]];
+
+endmodule
+
+```
+
+## Resultado: 
+
+<img width="1833" height="710" alt="Branch_Ok" src="https://github.com/user-attachments/assets/7e5cfdae-657a-450b-ad44-4de12ac4c328" />
