@@ -475,3 +475,98 @@ endmodule
 
 <img src="https://github.com/user-attachments/assets/4da9800b-6e79-4676-8efa-a58d9a2c0452">
 
+
+# Implementando o JUMP
+
+## Adicionar no `control_unit.sv`
+
+`output logic jump,`
+
+Criar immeditate J-Type
+```c
+7'b1101111: begin
+
+    imm = {
+
+        {11{instr[31]}},
+
+        instr[31],
+
+        instr[19:12],
+
+        instr[20],
+
+        instr[30:21],
+
+        1'b0
+    };
+
+end
+```
+Adicionar opcode JAL
+
+```c
+7'b1101111: begin
+
+    jump = 1;
+
+    reg_write = 1;
+
+    alu_src = 0;
+
+    alu_op = 3'b000;
+
+end
+```
+Em always_comb begin
+
+`jump = 0;`
+
+## Ajustar o `top.sv`
+
+Adicionar `logic jump;`
+`logic [31:0] pc_plus4;`
+`assign pc_plus4 = pc + 4;`
+
+Instanciar no control unit:
+
+`.jump(jump),`
+
+Atualizar o mux do PC:
+
+```c
+assign next_pc =
+
+    (jump)
+    ? branch_target
+
+    : (branch && zero)
+        ? branch_target
+
+        : (pc + 4);
+```
+adicionar em datapath em `top.sv`
+
+`.jump(jump),`
+`.pc_plus4(pc_plus4),`
+
+## Ajustar o `datapath.sv`
+
+Adicionar entradas: 
+
+`input logic jump,`
+`input logic [31:0] pc_plus4,`
+
+Modificar o writeback mux:
+
+```c
+assign writeback_data =
+
+    (jump)
+    ? pc_plus4
+
+    : (mem_to_reg)
+        ? mem_data
+
+        : alu_out;
+```
