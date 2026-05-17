@@ -1015,6 +1015,14 @@ endmodule
 <img src="https://github.com/user-attachments/assets/22c387c4-034a-4152-a607-24496c179c2b">
 
 
+Até aqui foi implementado:
+
+1. FETCH
+2. DECODE
+3. EXECUTE
+4. MEMORY
+5. WRITEBACK
+
 ## FLUXO
 
 PC gera endereços : 0 --> 4 --> 8 --> 12 ..
