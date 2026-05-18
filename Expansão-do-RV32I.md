@@ -98,4 +98,15 @@ SRL --> `10 >> 10 = 0`
 Observações: 
 
 > Alu_op:
-101 --
+
+101 --> SLL
+
+101 --> SRL
+
+111 --> SRA
+
+> alu_out: 
+
+SLL --> 10240
+
+SRL e SRA --> 0
