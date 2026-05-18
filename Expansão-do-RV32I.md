@@ -93,5 +93,9 @@ SRL --> `10 >> 10 = 0`
 
 ## Resultado: 
 
-<img width="1845" height="890" alt="image" src="https://github.com/user-attachments/assets/96340c63-eac8-41a3-9825-5452d367398a" />
+<img src="https://github.com/user-attachments/assets/96340c63-eac8-41a3-9825-5452d367398a">
 
+Observações: 
+
+> Alu_op:
+101 --
