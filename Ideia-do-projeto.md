@@ -27,4 +27,41 @@ O Processador é um grande circuito lógico composto por vários módulos. Sendo
 
 O RISC-V é uma arquitetura de instruções (ISA)
 
+## ARQUITETURA MODULAR RTL
 
+Arquivos:
+ 
+`pc.sv            |  Program Counter`
+
+`instr_mem.sv     | Memória de instruções`
+
+`Control_unit.sv  | Unidade de controle`
+
+`datapath.sv      | Caminho de dados`
+
+`alu.sv           | Unidade lógica e aritmétrica`
+
+`regfile.sv       | Banco de registradores`
+
+`data_men.sv      | Memória de dados`
+
+`top.sv           | Integração geral`
+
+`tb_risc-v.sv     | Testbench`
+
+## ISA RISC-V RV32I
+
+## Instruções implementadas
+
+| Tipo       | Instrução | Status |
+|------------|------------|--------|
+| Immediate  | ADDI       | ✔ |
+| Arithmetic | ADD        | ✔ |
+| Arithmetic | SUB        | ✔ |
+| Logic      | AND        | ✔ |
+| Logic      | OR         | ✔ |
+| Logic      | XOR        | ✔ |
+| Memory     | LW         | ✔ |
+| Memory     | SW         | ✔ |
+| Branch     | BEQ        | ✔ |
+| Jump       | JAL        | ✔ |
