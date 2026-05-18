@@ -65,3 +65,7 @@ Arquivos:
 | Memory     | SW         | ✔ |
 | Branch     | BEQ        | ✔ |
 | Jump       | JAL        | ✔ |
+| Shift      | SLL        | ✔ |
+| Shift      | SRL        | ✔ |
+| Shift      | SRA        | ✔ |
+| Comparation      | SLT        | ✔ |
